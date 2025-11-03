@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>우리 반 체크판 🍭</title>
+<style>
+body {
+  font-family: 'Noto Sans KR','Nanum Gothic','Apple SD Gothic Neo','맑은 고딕',sans-serif;
+  background: linear-gradient(135deg, #e0f7ff 0%, #ffffff 100%);
+  margin:20px;
+  font-size:20px;
+  color:#444;
+}
+
+/* 제목 */
+h2 {
+  text-align:center;
+  font-size:32px;
+  color:#1e90ff;
+  margin-bottom:15px;
+  text-shadow:1px 1px 2px rgba(255,255,255,0.8);
+}
+
+/* 상단 버튼 영역 */
+.nav-container {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  margin-bottom:15px;
+}
+.nav {
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+button {
+  background:#fff;
+  border:2px solid #90d0ff;
+  padding:10px 14px;
+  border-radius:20px;
+  cursor:pointer;
+  font-size:16px;
+  box-shadow:2px 2px 4px rgba(0,0,0,0.1);
+  transition:0.2s;
+}
+button:hover {
+  background:#d0f0ff;
+  transform:scale(1.05);
+}
+input {
+  background:#e0f7ff;
+  border:2px solid #90d0ff;
+  padding:8px 10px;
+  border-radius:12px;
+  font-size:16px;
+  text-align:center;
+}
+
+/* 테이블 */
+.board {
+  border-collapse: collapse;
+  width:100%;
+  margin-top:10px;
+  box-shadow:0 4px 8px rgba(0,0,0,0.15);
+  border-radius:15px;
+  overflow:hidden;
+}
+.board th, .board td {
+  border:1px solid #eee;
+  padding:14px;
+  text-align:center;
+  font-size:22px;
+}
+.board th {
+  background:#ccefff;
+  color:#444;
+}
+.th-일인일역 { background:#ccefff; }
+.th-과제 { background:#d8f0d8; }
+
+.board td {
+  cursor:pointer;
+  transition:0.2s;
+}
+.board td:hover {
+  background:#e0f7ff;
+}
+
+/* 학생 추가 */
+.bottom-input {
+  margin-top:15px;
+  display:flex;
+  gap:8px;
+  justify-content:center;
+}
+
+/* 보상 */
+#rewards {
+  margin-top:18px;
+  background:#f0ffff;
+  padding:15px;
+  border-radius:15px;
+  box-shadow:0 3px 6px rgba(0,0,0,0.1);
+  font-size:20px;
+}
+#rewards div {
+  margin:6px 0;
+}
+
+/* 아이콘 크기 */
+.reward-icon {
+  font-size:28px;
+}
+
+/* 완료된 과제 줄 긋기 */
+.completed-task {
+  text-decoration: line-through;
+  color: #888;
+}
+</style>
+</head>
+<body>
+
+<h2>우리 반 체크판 🍭</h2>
+
+<div class="nav-container">
+  <button onclick="prevPage()">◀ 이전</button>
+  <div class="nav">
+    <button id="toggleTodayBtn" onclick="toggleTodayOnly()">오늘만 체크: ON</button>
+    <button id="switchTypeBtn" onclick="switchType()">체크판 종류: 일인일역</button>
+    기본보상: <input id="basicIcon" value="🍭" style="width:50px;">
+    특별보상: <input id="specialIcon" value="🥳" style="width:50px;">
+    보상배수: <input id="rewardMultiple" type="number" value="5" min="1" style="width:50px;" onchange="loadPage(currentPage)">
+  </div>
+  <button onclick="nextPage()">다음 ▶</button>
+</div>
+
+<table class="board" id="board"></table>
+
+<div class="bottom-input">
+  <input type="text" id="newStudentName" placeholder="학생 이름 입력">
+  <button onclick="addStudent()">학생 추가</button>
+</div>
+
+<h3>✨ 보상 현황 ✨</h3>
+<div id="rewards"></div>
+
+<script>
+// ========== 기본 데이터 ==========
+let students=["학생A","학생B","학생C","학생D","학생E","학생F","학생G","학생H","학생I","학생J"];
+let records=JSON.parse(localStorage.getItem("records")||"{}");
+students.forEach(s=>{if(!records[s]) records[s]={일인일역:{},과제:{}};});
+
+let currentPage=1;
+let todayOnly=true;
+let boardType="일인일역";
+
+let days=getWeekdays(new Date(),40);
+let tasks=["과제1","과제2","과제3","과제4","과제5"];
+
+function getWeekdays(start,num){const arr=[]; let d=new Date(start); const dayNames=["일","월","화","수","목","금","토"]; while(arr.length<num){ const day=d.getDay(); if(day>=1 && day<=5){ const mm=(d.getMonth()+1).toString().padStart(2,"0"); const dd=d.getDate().toString().padStart(2,"0"); arr.push(`${mm}/${dd} (${dayNames[day]})`);} d.setDate(d.getDate()+1);} return arr;}
+
+function loadPage(page){
+  const table=document.getElementById("board");
+  table.innerHTML="";
+  const start=(page-1)*5;
+  let headers=[];
+  if(boardType==="일인일역"){
+    headers=days.slice(start,start+5);
+  } else {
+    for(let i=start;i<start+5;i++){
+      if(tasks[i]) headers.push(tasks[i]);
+      else {headers.push("과제"+(i+1)); tasks[i]="과제"+(i+1);}
+    }
+  }
+  let tr="<tr><th>학생명</th>";
+  headers.forEach((h,i)=>{tr+=`<th class="th-${boardType}" onclick="editTaskHeader(${i})">${h}</th>`;});
+  tr+="</tr>";
+  table.innerHTML+=tr;
+  students.forEach(s=>{let row=`<tr><td onclick="editStudentName('${s}')">${s}</td>`; headers.forEach(d=>{row+=`<td onclick="update('${s}','${d}')">${getCellIcon(s,d)}</td>`;}); row+="</tr>"; table.innerHTML+=row;});
+  updateRewards();
+  updateCompletedTasks(headers);
+}
+
+function editStudentName(student){ const newName=prompt("새 이름을 입력하세요",student); if(newName && newName!==student){ const index=students.indexOf(student); students[index]=newName; records[newName]=records[student]; delete records[student]; saveData(); loadPage(currentPage);}}
+function editTaskHeader(index){if(boardType!=="과제") return; const ths=Array.from(document.getElementsByClassName("th-과제")); const oldName=ths[index].innerText; const newName=prompt("과제 이름을 수정하세요",oldName); if(newName && newName!==oldName){tasks[index]=newName; saveData(); loadPage(currentPage);}}
+function getCellIcon(stu,date){if(!records[stu][boardType][date]) return ""; let order=getCheckedOrder(stu,date); const multiple=parseInt(document.getElementById("rewardMultiple").value)||5; return (order%multiple===0)? `<span class="reward-icon">${document.getElementById("specialIcon").value}</span>`:`<span class="reward-icon">${document.getElementById("basicIcon").value}</span>`;}
+function getCheckedOrder(stu,date){const arr=boardType==="일인일역"?days:tasks; let count=0; for(let d of arr){if(records[stu][boardType][d]) count++; if(d===date) break;} return count;}
+function update(stu,date){if(todayOnly && boardType==="일인일역"){const todayStr=new Date().toLocaleDateString("ko-KR",{month:"2-digit",day:"2-digit"}); if(!date.startsWith(todayStr)){ alert("오늘만 체크 가능합니다!"); return;}} if(records[stu][boardType][date]) delete records[stu][boardType][date]; else records[stu][boardType][date]=true; saveData(); loadPage(currentPage);}
+function toggleTodayOnly(){todayOnly=!todayOnly; document.getElementById("toggleTodayBtn").innerText="오늘만 체크: "+(todayOnly?"ON":"OFF");}
+function switchType(){boardType=(boardType==="일인일역")?"과제":"일인일역"; document.getElementById("switchTypeBtn").innerText="체크판 종류: "+boardType; loadPage(currentPage);}
+function addStudent(){const name=document.getElementById("newStudentName").value.trim(); if(!name) return; if(students.includes(name)){ alert("이미 존재하는 이름"); return;} students.push(name); records[name]={일인일역:{},과제:{}}; saveData(); loadPage(currentPage); document.getElementById("newStudentName").value="";}
+function prevPage(){if(currentPage>1){currentPage--; loadPage(currentPage);}} function nextPage(){currentPage++; loadPage(currentPage);}
+function saveData(){localStorage.setItem("records",JSON.stringify(records));}
+function updateRewards(){const div=document.getElementById("rewards"); div.innerHTML=""; students.forEach(s=>{let count=0; const arr=boardType==="일인일역"?days:tasks; arr.forEach(d=>{if(records[s][boardType][d]) count++;}); const mult=parseInt(document.getElementById("rewardMultiple").value)||5; let icons=""; for(let i=1;i<=count;i++){ icons+=(i%mult===0)? `<span class="reward-icon">${document.getElementById("specialIcon").value}</span>`:`<span class="reward-icon">${document.getElementById("basicIcon").value}</span>`;} div.innerHTML+=`<div>🌟 ${s} (${count}회): ${icons}</div>`;});}
+function updateCompletedTasks(headers){if(boardType!=="과제") return; headers.forEach(h=>{const allDone=students.every(s=>records[s][boardType][h]); if(allDone){const ths=Array.from(document.getElementsByClassName("th-과제")); const index=headers.indexOf(h); ths[index].classList.add("completed-task");}})}
+
+// 시작
+loadPage(currentPage);
+</script>
+</body>
+</html>
